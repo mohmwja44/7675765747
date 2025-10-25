@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متنبئ خطر أمراض القلب</title>
+    <!-- تحميل Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .card {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 0 10px 0 rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex items-center justify-center">
+
+    <div class="w-full max-w-4xl bg-white card rounded-2xl p-6 md:p-10">
+        <!-- قسم الرأس (Header) -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-blue-700">
+                متنبئ خطر أمراض القلب
+            </h1>
+            <p class="text-gray-500 mt-2">
+                أدخل بيانات المريض لإجراء التنبؤ باستخدام خوارزمية الجار الأقرب (KNN)
+            </p>
+        </header>
+
+        <!-- عرض نتيجة التنبؤ (يتم إظهاره بعد إرسال النموذج واستقبال الرد من Flask) -->
+        {% if prediction_result %}
+        <div class="mb-8 p-4 md:p-6 rounded-xl border-2 {{ 'border-green-400 bg-green-50' if 'Low Risk' in prediction_result else 'border-red-400 bg-red-50' }} text-center">
+            <h2 class="text-xl md:text-2xl font-bold">
+                نتيجة التنبؤ:
+            </h2>
+            <p class="text-3xl mt-2 {{ result_class }} animate-pulse">
+                {{ prediction_result }}
+            </p>
+        </div>
+        {% endif %}
+
+        <!-- نموذج الإدخال (Input Form) -->
+        <form action="/predict" method="POST" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                <!-- 1. العمر (Age) -->
+                <div class="col-span-1">
+                    <label for="age" class="block text-sm font-medium text-gray-700">العمر (Age)</label>
+                    <input type="number" name="age" id="age" required 
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" 
+                           min="18" max="100" placeholder="مثال: 55" dir="ltr">
+                </div>
+
+                <!-- 2. الجنس (Sex: 0=Female, 1=Male) -->
+                <div class="col-span-1">
+                    <label class="block text-sm font-medium text-gray-700">الجنس (Sex)</label>
+                    <div class="mt-1 flex space-x-4 space-x-reverse h-full items-center">
+                        <label class="inline-flex items-center text-gray-700">
+                            <input type="radio" name="sex" value="1" required class="form-radio h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                            <span class="mr-2">ذكر (Male)</span>
+                        </label>
+                        <label class="inline-flex items-center text-gray-700">
+                            <input type="radio" name="sex" value="0" required class="form-radio h-4 w-4 text-pink-600 border-gray-300 focus:ring-pink-500">
+                            <span class="mr-2">أنثى (Female)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 3. تروبونين (Troponin) -->
+                <div class="col-span-1">
+                    <label for="troponin" class="block text-sm font-medium text-gray-700">تروبونين (Troponin) <span class="text-xs text-gray-400">(ng/mL)</span></label>
+                    <input type="number" step="any" name="troponin" id="troponin" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border"
+                           min="0.0" placeholder="مثال: 0.04" dir="ltr">
+                </div>
+
+                <!-- 4. CK-MB -->
+                <div class="col-span-1">
+                    <label for="ck_mb" class="block text-sm font-medium text-gray-700">CK-MB <span class="text-xs text-gray-400">(ng/mL)</span></label>
+                    <input type="number" step="any" name="ck_mb" id="ck_mb" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border"
+                           min="0" placeholder="مثال: 18" dir="ltr">
+                </div>
+
+                <!-- 5. كوليسترول LDL -->
+                <div class="col-span-1">
+                    <label for="ldl" class="block text-sm font-medium text-gray-700">كوليسترول LDL <span class="text-xs text-gray-400">(mg/dL)</span></label>
+                    <input type="number" step="any" name="ldl" id="ldl" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border"
+                           min="0" placeholder="مثال: 130" dir="ltr">
+                </div>
+
+                <!-- 6. كوليسترول HDL -->
+                <div class="col-span-1">
+                    <label for="hdl" class="block text-sm font-medium text-gray-700">كوليسترول HDL <span class="text-xs text-gray-400">(mg/dL)</span></label>
+                    <input type="number" step="any" name="hdl" id="hdl" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border"
+                           min="0" placeholder="مثال: 45" dir="ltr">
+                </div>
+
+                <!-- 7. الدهون الثلاثية (Triglycerides) -->
+                <div class="col-span-1">
+                    <label for="triglycerides" class="block text-sm font-medium text-gray-700">الدهون الثلاثية <span class="text-xs text-gray-400">(mg/dL)</span></label>
+                    <input type="number" step="any" name="triglycerides" id="triglycerides" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border"
+                           min="0" placeholder="مثال: 175" dir="ltr">
+                </div>
+
+                <!-- 8. بروتين CRP -->
+                <div class="col-span-1">
+                    <label for="crp" class="block text-sm font-medium text-gray-700">بروتين CRP <span class="text-xs text-gray-400">(mg/L)</span></label>
+                    <input type="number" step="any" name="crp" id="crp" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border"
+                           min="0.0" placeholder="مثال: 4.2" dir="ltr">
+                </div>
+
+                <!-- 9. السكر التراكمي HbA1c -->
+                <div class="col-span-1">
+                    <label for="hba1c" class="block text-sm font-medium text-gray-700">السكر التراكمي HbA1c <span class="text-xs text-gray-400">(%)</span></label>
+                    <input type="number" step="any" name="hba1c" id="hba1c" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border"
+                           min="0.0" placeholder="مثال: 6.5" dir="ltr">
+                </div>
+            </div>
+            
+            <!-- زر الإرسال (Submit Button) -->
+            <div class="pt-4">
+                <button type="submit" 
+                        class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-lg text-lg font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-150 ease-in-out transform hover:scale-[1.01]">
+                    تنبؤ بنتيجة خطر الإصابة بمرض القلب
+                </button>
+            </div>
+        </form>
+
+        <!-- إخلاء مسؤولية (Disclaimer) -->
+        <footer class="mt-8 text-center text-xs text-gray-400 border-t pt-4">
+            <p>* هذا النموذج هو لأغراض تعليمية وتجريبية فقط، ولا ينبغي استخدامه كأداة تشخيص طبية حقيقية.</p>
+        </footer>
+    </div>
+
+</body>
+</html>
